@@ -1,0 +1,15 @@
+COMO GERAR O .EXE (Windows)
+1. Instale o Node.js (https://nodejs.org) - versão LTS.
+2. Abra esta pasta, clique na barra de endereço, digite cmd e Enter.
+3. Rode:  npm install
+4. Para testar:  npm start
+5. Para gerar o .exe:  npm run build
+   O arquivo Karaoke.exe aparece na pasta "dist".
+
+SEM INSTALAR NADA (usando o GitHub)
+1. Crie uma conta gratuita em github.com e um repositório novo.
+2. Clique em "uploading an existing file" e envie TODOS os arquivos desta pasta,
+   incluindo a pasta oculta ".github" (arraste a pasta inteira).
+3. Abra a aba "Actions" do repositório. O build começa sozinho (leva ~3 minutos).
+4. Quando terminar, clique na execução e baixe "Karaoke-exe" em Artifacts.
+   Dentro do zip está o Karaoke.exe.

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Karaokê</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#120d1f;--card:#1e1733;--ac:#ff3d9a;--ac2:#7c5cff;--tx:#f3eefc;--mu:#9a90b8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx);height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:12px;align-items:center;padding:10px 16px;background:var(--card);flex-wrap:wrap}
+header h1{font-size:20px;margin:0;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;color:transparent}
+nav{display:flex;gap:6px;margin-left:auto}
+button,select,input{font:inherit;color:var(--tx);background:#2b2247;border:1px solid #3b3060;border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button:hover{border-color:var(--ac)}button.p{background:linear-gradient(90deg,var(--ac),var(--ac2));border:0;font-weight:600}
+nav button.on{background:var(--ac2)}
+main{flex:1;display:flex;min-height:0}
+.view{display:none;flex:1;padding:16px;overflow:auto}.view.on{display:flex;gap:16px}
+#lib{width:340px;flex:none;display:flex;flex-direction:column;gap:8px}
+#list{overflow:auto;flex:1;display:flex;flex-direction:column;gap:6px}
+.song{background:var(--card);padding:10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.song:hover,.song.sel{outline:2px solid var(--ac)}.song small{color:var(--mu);display:block}
+.song .x,.song .lb{background:none;border:0;color:var(--mu);padding:0 4px}
+#stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;background:var(--card);border-radius:14px;padding:20px;min-width:0}
+#lyrics{min-height:210px;display:flex;flex-direction:column;gap:8px;justify-content:center;width:100%}
+#lyrics div{color:var(--mu);font-size:20px;transition:.2s}#lyrics .cur{color:#fff;font-size:34px;font-weight:700;text-shadow:0 0 18px var(--ac)}
+#score{font-size:56px;font-weight:800;color:var(--ac)}
+.bar{width:100%;max-width:420px;height:10px;background:#2b2247;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2))}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;text-align:left;border-bottom:1px solid #2b2247}th{color:var(--mu)}
+.box{background:var(--card);border-radius:12px;padding:16px;flex:1;min-width:280px}
+dialog{background:var(--card);color:var(--tx);border:2px solid var(--ac);border-radius:16px;text-align:center;padding:28px}
+dialog::backdrop{background:#000a}.hint{color:var(--mu);font-size:13px}
+</style></head><body>
+<header><h1>🎤 Karaokê</h1>
+<label class="hint">Cantor: <select id="prof"></select></label>
+<label class="hint">🎙 <select id="din" style="max-width:170px"></select></label><label class="hint">🔊 <select id="dout" style="max-width:170px"></select></label>
+<nav><button data-v="play" class="on">Cantar</button><button data-v="rank">Ranking</button><button data-v="profs">Perfis</button></nav></header>
+<main>
+<section id="play" class="view on">
+ <div id="lib">
+  <input id="q" placeholder="🔎 Buscar música ou artista...">
+  <div style="display:flex;gap:6px"><button class="p" id="addf" style="flex:1">+ Músicas</button><button id="addd" style="flex:1">+ Pasta</button></div>
+  <input type="file" id="fi" multiple accept="audio/*,video/*,.lrc" hidden>
+  <input type="file" id="fd" webkitdirectory multiple hidden>
+  <div class="hint">Nome do arquivo: <b>Artista - Título.mp3</b>. Coloque um <b>.lrc</b> com o mesmo nome para letra sincronizada.</div>
+  <div style="background:var(--card);padding:8px;border-radius:8px;display:flex;flex-direction:column;gap:6px"><b>🌐 YouTube (sem baixar)</b>
+   <button id="yts">🔎 Buscar karaokê no YouTube</button><input id="ytl" placeholder="Cole aqui o link do vídeo"><button class="p" id="ytu">Usar este vídeo</button>
+   <div class="hint">Digite o nome na busca acima, clique em Buscar, copie o link do vídeo escolhido e cole aqui.</div></div>
+  <div id="list"></div>
+ </div>
+ <div id="stage">
+  <div><b id="ttl">Escolha uma música</b><div class="hint" id="art"></div></div>
+  <div id="ytw" style="display:none;width:100%;max-width:560px;aspect-ratio:16/9"><div id="ytp"></div></div>
+  <div id="lyrics"><div>Adicione músicas e selecione uma na lista</div></div>
+  <div id="score">0</div><div class="bar"><i id="lvl"></i></div>
+  <div id="stat" class="hint">Use fones de ouvido para uma nota mais precisa</div>
+  <div><button class="p" id="go">▶ Começar</button> <button id="stop">⏹ Parar</button></div>
+  <audio id="au"></audio>
+ </div>
+</section>
+<section id="rank" class="view"><div class="box"><h2>🏆 Ranking de cantores</h2><table id="t1"></table></div>
+ <div class="box"><h2>⭐ Melhores performances</h2><table id="t2"></table></div></section>
+<section id="profs" class="view"><div class="box"><h2>Novo perfil</h2>
+ <input id="pn" placeholder="Nome do cantor"> <button class="p" id="pa">Criar</button><div id="pl" style="margin-top:14px"></div></div></section>
+</main>
+<dialog id="dlg"><div class="hint" id="dwho"></div><div id="dsc" style="font-size:80px;font-weight:800;color:var(--ac)"></div><h2 id="dmsg"></h2><div id="dsub" class="hint"></div><br><button class="p" onclick="dlg.close()">OK</button></dialog>
+<script>
+const $=s=>document.querySelector(s);
+// ---------- armazenamento ----------
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let profiles=LS.get('kp',[]),scores=LS.get('ks',[]),curProf=LS.get('kc',null);
+let db;const req=indexedDB.open('karaoke',1);
+req.onupgradeneeded=()=>req.result.createObjectStore('songs',{keyPath:'id',autoIncrement:true});
+const store=m=>db.transaction('songs',m).objectStore('songs');
+const all=()=>new Promise(r=>{const q=store('readonly').getAll();q.onsuccess=()=>r(q.result)});
+const put=s=>new Promise(r=>{const q=store('readwrite').put(s);q.onsuccess=()=>r(q.result)});
+const getSong=id=>new Promise(r=>{const q=store('readonly').get(id);q.onsuccess=()=>r(q.result)});
+const del=id=>new Promise(r=>{const q=store('readwrite').delete(id);q.onsuccess=r});
+let songs=[],sel=null;
+req.onsuccess=async()=>{db=req.result;await refresh()};
+async function refresh(){songs=(await all()).sort((a,b)=>a.title.localeCompare(b.title));renderList()}
+// ---------- biblioteca ----------
+function renderList(){const q=$('#q').value.toLowerCase().trim();
+ const l=songs.filter(s=>(s.title+' '+s.artist).toLowerCase().includes(q));
+ $('#list').innerHTML=l.length?'':'<div class="hint">Nenhuma música encontrada.</div>';
+ l.forEach(s=>{const d=document.createElement('div');d.className='song'+(sel&&sel.id==s.id?' sel':'');
+  d.innerHTML=`<div><b>${esc(s.title)}</b><small>${esc(s.artist||'—')} ${s.lrc?'· 📝 letra':'· sem letra'}</small></div><span>${s.lrc?'':'<button class="lb" title="Buscar letra online">📝</button>'}<button class="x" title="Remover">✕</button></span>`;
+  d.onclick=()=>choose(s);const lb=d.querySelector('.lb');if(lb)lb.onclick=e=>{e.stopPropagation();autoLyrics([s.id])};d.querySelector('.x').onclick=async e=>{e.stopPropagation();if(confirm('Remover "'+s.title+'"?')){await del(s.id);if(sel&&sel.id==s.id)stopAll();await refresh()}};
+  $('#list').append(d)})}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('#q').oninput=renderList;
+$('#addf').onclick=()=>$('#fi').click();$('#addd').onclick=()=>$('#fd').click();
+async function addFiles(files){const g={};
+ for(const f of files){const m=f.name.match(/^(.*)\.([^.]+)$/);if(!m)continue;const b=m[1],e=m[2].toLowerCase();
+  if(e==='lrc')(g[b]=g[b]||{}).lrc=f;else if(f.type.startsWith('audio')||f.type.startsWith('video')||['mp3','wav','ogg','m4a','flac','mp4','webm'].includes(e))(g[b]=g[b]||{}).audio=f}
+ let n=0;const ids=[];for(const b in g){if(!g[b].audio)continue;const p=b.split(' - ');
+  const artist=p.length>1?p[0].trim():'',title=(p.length>1?p.slice(1).join(' - '):b).trim();
+  ids.push(await put({artist,title,audio:g[b].audio,lrc:g[b].lrc?await g[b].lrc.text():''}));n++}
+ await refresh();stat(n+' música(s) adicionada(s)!');autoLyrics(ids)}
+$('#fi').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+$('#fd').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>{e.preventDefault();addFiles([...e.dataTransfer.files])});
+// ---------- letras online (LRCLIB) ----------
+const enc=encodeURIComponent;
+async function findLyrics(s){
+ const dur=await new Promise(r=>{const a=new Audio(URL.createObjectURL(s.audio));a.onloadedmetadata=()=>r(a.duration);a.onerror=()=>r(0)});
+ const qs=['track_name='+enc(s.title)+(s.artist?'&artist_name='+enc(s.artist):''),'q='+enc((s.artist+' '+s.title).trim())];
+ for(const q of qs){try{const r=await fetch('https://lrclib.net/api/search?'+q);const l=(await r.json()).filter(x=>x.syncedLyrics);
+  if(l.length){l.sort((a,b)=>Math.abs(a.duration-dur)-Math.abs(b.duration-dur));return l[0]}}catch(e){return 'erro'}}return null}
+async function autoLyrics(ids){let ok=0,fail=false;
+ for(const id of ids){const s=await getSong(id);if(!s||s.lrc)continue;stat('Buscando letra: '+s.title+'...');const r=await findLyrics(s);
+  if(r==='erro'){fail=true;break}if(r){s.lrc=r.syncedLyrics;await put(s);ok++}}
+ await refresh();stat(fail?'Sem internet ou LRCLIB indisponível':ok+' letra(s) encontrada(s) no LRCLIB')}
+// ---------- letra ----------
+let lines=[];
+function parseLrc(t){const r=[];for(const ln of t.split(/\r?\n/)){const ts=[...ln.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];const tx=ln.replace(/\[[^\]]*\]/g,'').trim();
+ ts.forEach(m=>r.push({t:+m[1]*60+parseFloat(m[2]),x:tx}))}return r.sort((a,b)=>a.t-b.t)}
+function choose(s){stopAll();$('#ytw').style.display='none';yt=null;sel=s;$('#ttl').textContent=s.title;$('#art').textContent=s.artist;lines=s.lrc?parseLrc(s.lrc):[];
+ $('#lyrics').innerHTML=`<div>${lines.length?'Pronto! Clique em Começar':'Sem letra sincronizada — a nota será calculada durante a música toda'}</div>`;$('#score').textContent='0';renderList()}
+function showLyrics(t){if(!lines.length)return;let i=-1;for(let k=0;k<lines.length;k++){if(lines[k].t<=t)i=k;else break}
+ const h=[];for(let k=i-1;k<=i+2;k++){const l=lines[k];h.push(`<div class="${k==i?'cur':''}">${l?esc(l.x)||'♪':'&nbsp;'}</div>`)}$('#lyrics').innerHTML=h.join('')}
+function activeLine(t){if(!lines.length)return true;for(let k=0;k<lines.length;k++){if(lines[k].t<=t+.3&&(k==lines.length-1?t<lines[k].t+6:t<lines[k+1].t)&&lines[k].x)return true}return false}
+// ---------- YouTube ----------
+let yt=null;
+const curT=()=>sel&&sel.yt?(yt&&yt.getCurrentTime?yt.getCurrentTime():0):au.currentTime;
+const durT=()=>sel&&sel.yt?(yt&&yt.getDuration?yt.getDuration():1):au.duration;
+function loadYT(cb){if(window.YT&&YT.Player)return cb();const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>stat('Sem internet: não foi possível carregar o YouTube');document.head.append(s);window.onYouTubeIframeAPIReady=cb}
+$('#yts').onclick=()=>{const n=$('#q').value.trim()||prompt('Nome da música ou artista:');if(n)window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(n+' karaoke'),'_blank')};
+$('#ytu').onclick=()=>{const m=$('#ytl').value.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/);if(!m)return stat('Link do YouTube inválido');
+ stopAll();sel={yt:m[1],title:'Vídeo do YouTube',artist:'YouTube'};lines=[];yt=null;
+ $('#ttl').textContent=sel.title;$('#art').textContent='Carregando...';$('#lyrics').innerHTML='<div>Letra pelo próprio vídeo. A nota é calculada durante o vídeo todo.</div>';$('#score').textContent='0';
+ $('#ytw').style.display='block';$('#ytw').innerHTML='<div id="ytp"></div>';renderList();
+ loadYT(()=>{yt=new YT.Player('ytp',{videoId:m[1],width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},
+  events:{onReady:e=>{const t=e.target.getVideoData().title;if(t){sel.title=t;$('#ttl').textContent=t}$('#art').textContent='YouTube · pronto!'},onStateChange:e=>{if(e.data===0)finish(true)}}})})};
+// ---------- pontuação ----------
+let ctx,an,stream,raf,running=false,au=$('#au'),buf,S;
+function pitch(b,sr){let n=b.length,rms=0;for(let i=0;i<n;i++)rms+=b[i]*b[i];rms=Math.sqrt(rms/n);if(rms<0.015)return{rms,f:-1};
+ let best=-1,bc=0;const min=Math.floor(sr/900),max=Math.floor(sr/80);
+ for(let lag=min;lag<max;lag++){let c=0;for(let i=0;i<n-lag;i+=2)c+=b[i]*b[i+lag];if(c>bc){bc=c;best=lag}}
+ let e=0;for(let i=0;i<n;i+=2)e+=b[i]*b[i];return{rms,f:bc>e*0.5?sr/best:-1}}
+async function start(){if(!sel)return stat('Selecione uma música primeiro');if(sel.yt&&!(yt&&yt.playVideo))return stat('Aguarde o vídeo carregar');if(!curProf)return stat('Crie/seleciona um perfil na aba Perfis');
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:$('#din').value?{exact:$('#din').value}:undefined,echoCancellation:true,noiseSuppression:false,autoGainControl:false}})}
+ catch{return stat('Permita o acesso ao microfone para receber nota')}
+ devs();ctx=new AudioContext();an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(stream).connect(an);buf=new Float32Array(2048);
+ if(sel.yt){yt.seekTo(0);yt.playVideo()}else{au.src=URL.createObjectURL(sel.audio);if(au.setSinkId)try{await au.setSinkId($('#dout').value)}catch{}await au.play()}S={tot:0,voiced:0,stable:0,prev:null};running=true;stat('Cante! 🎶');loop()}
+function loop(){if(!running)return;const t=curT();showLyrics(t);an.getFloatTimeDomainData(buf);
+ const {rms,f}=pitch(buf,ctx.sampleRate);$('#lvl').style.width=Math.min(100,rms*600)+'%';
+ if(activeLine(t)){S.tot++;if(f>0){S.voiced++;const m=69+12*Math.log2(f/440);if(S.prev!==null&&Math.abs(m-S.prev)<1.5)S.stable++;S.prev=m}else S.prev=null}
+ $('#score').textContent=calc();raf=requestAnimationFrame(loop)}
+const calc=()=>S.tot?Math.min(100,Math.round(S.voiced/S.tot*80+(S.voiced?S.stable/S.voiced:0)*20)):0;
+au.onended=()=>finish(true);$('#go').onclick=start;$('#stop').onclick=()=>finish(false);
+function stopAll(){try{yt&&yt.pauseVideo&&yt.pauseVideo()}catch{}running=false;cancelAnimationFrame(raf);au.pause();stream&&stream.getTracks().forEach(t=>t.stop());ctx&&ctx.close().catch(()=>{});ctx=null;stream=null;$('#lvl').style.width='0'}
+function finish(done){if(!running)return;const sc=calc(),dur=curT()/(durT()||1);stopAll();
+ if(dur<.5&&!done){stat('Música interrompida — sem nota');return}
+ const p=profiles.find(p=>p.id==curProf);scores.push({p:curProf,name:p.name,song:sel.title,artist:sel.artist,sc,d:Date.now()});LS.set('ks',scores);
+ const msgs=[[95,'🌟 Lendário!'],[85,'🔥 Show de bola!'],[70,'👏 Muito bem!'],[50,'🙂 Foi bem!'],[0,'🎤 Continue treinando!']];
+ $('#dwho').textContent=p.name+' · '+sel.title;$('#dsc').textContent=sc;$('#dmsg').textContent=msgs.find(m=>sc>=m[0])[1];
+ $('#dsub').textContent='Voz detectada: '+Math.round(S.voiced/Math.max(1,S.tot)*100)+'% · Afinação estável: '+Math.round(S.stable/Math.max(1,S.voiced)*100)+'%';$('#dlg').showModal();renderRank()}
+const stat=t=>$('#stat').textContent=t;
+// ---------- perfis & ranking ----------
+function renderProfs(){$('#prof').innerHTML=profiles.length?profiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(''):'<option>— sem perfil —</option>';if(curProf)$('#prof').value=curProf;
+ $('#pl').innerHTML=profiles.map(p=>`<div class="song" style="cursor:default"><b>${esc(p.name)}</b><button onclick="rmProf(${p.id})">Excluir</button></div>`).join('')||'<div class="hint">Nenhum perfil ainda.</div>'}
+$('#pa').onclick=()=>{const n=$('#pn').value.trim();if(!n)return;const p={id:Date.now(),name:n};profiles.push(p);curProf=p.id;LS.set('kp',profiles);LS.set('kc',curProf);$('#pn').value='';renderProfs();renderRank()};
+$('#prof').onchange=e=>{curProf=+e.target.value;LS.set('kc',curProf)};
+window.rmProf=id=>{if(!confirm('Excluir perfil e suas notas?'))return;profiles=profiles.filter(p=>p.id!=id);scores=scores.filter(s=>s.p!=id);if(curProf==id)curProf=profiles[0]?.id??null;LS.set('kp',profiles);LS.set('ks',scores);LS.set('kc',curProf);renderProfs();renderRank()};
+function renderRank(){const medal=i=>['🥇','🥈','🥉'][i]||i+1;
+ const r=profiles.map(p=>{const s=scores.filter(x=>x.p==p.id);return{n:p.name,c:s.length,b:Math.max(0,...s.map(x=>x.sc)),a:s.length?Math.round(s.reduce((a,x)=>a+x.sc,0)/s.length):0}}).sort((a,b)=>b.a-a.a||b.b-a.b);
+ $('#t1').innerHTML='<tr><th>#</th><th>Cantor</th><th>Média</th><th>Melhor</th><th>Músicas</th></tr>'+r.map((x,i)=>`<tr><td>${medal(i)}</td><td>${esc(x.n)}</td><td>${x.a}</td><td>${x.b}</td><td>${x.c}</td></tr>`).join('');
+ const t=[...scores].sort((a,b)=>b.sc-a.sc).slice(0,15);
+ $('#t2').innerHTML='<tr><th>#</th><th>Cantor</th><th>Música</th><th>Nota</th></tr>'+t.map((x,i)=>`<tr><td>${medal(i)}</td><td>${esc(x.name)}</td><td>${esc(x.song)}</td><td><b>${x.sc}</b></td></tr>`).join('')}
+async function devs(){try{const d=await navigator.mediaDevices.enumerateDevices();fill('#din',d.filter(x=>x.kind==='audioinput'));fill('#dout',d.filter(x=>x.kind==='audiooutput'))}catch{}}
+function fill(q,l){const e=$(q),v=e.value;e.innerHTML='<option value="">Padrão do sistema</option>'+l.filter(x=>x.deviceId!=='default'&&x.deviceId!=='communications').map(x=>`<option value="${x.deviceId}">${esc(x.label||'Dispositivo')}</option>`).join('');e.value=v}
+devs();navigator.mediaDevices&&(navigator.mediaDevices.ondevicechange=devs);
+// ---------- navegação ----------
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.view').forEach(e=>e.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.v).classList.add('on');renderRank()});
+renderProfs();renderRank();
+</script></body></html>
