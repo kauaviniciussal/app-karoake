@@ -1,3 +1,4 @@
+
 name: Gerar Karaoke.exe
 
 on:
@@ -8,9 +9,6 @@ on:
 jobs:
   build:
     runs-on: windows-latest
-    defaults:
-      run:
-        working-directory: karaoke-app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,4 +19,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Karaoke-exe
-          path: karaoke-app/dist/*.exe
+          path: dist/*.exe
