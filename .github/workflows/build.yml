@@ -9,6 +9,9 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: "karaoke-app (1)/karaoke-app"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,4 +22,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Karaoke-exe
-          path: dist/*.exe
+          path: "karaoke-app (1)/karaoke-app/dist/*.exe"
